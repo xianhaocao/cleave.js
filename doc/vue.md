@@ -1,59 +1,211 @@
-# Use in VueJs
-Please check [here](https://github.com/nosir/cleave.js/issues/341)
+# Vue.js Directive Usage
 
-While this package does not have an official support for use in VueJs. This can be done in few simple steps.
+Cleave.js now provides official Vue 2 and Vue 3 directives for easy integration.
 
-## To use globally
+## Vue 2
+
+### Installation
+
+First install the package:
+
+```bash
+npm install --save cleave.js
+```
+
+### Usage
+
+Import and use the directive in your main.js:
 
 ```js
 import Vue from 'vue'
-import Cleave from 'cleave.js';
+import CleaveVue2Directive from 'cleave.js/dist/addons/cleave.vue2.js'
 
-Vue.directive('cleave', {
-    inserted: (el, binding) => {
-        el.cleave = new Cleave(el, binding.value || {})
-    },
-    update: (el) => {
-        const event = new Event('input', {bubbles: true});
-        setTimeout(function () {
-            el.value = el.cleave.properties.result
-            el.dispatchEvent(event)
-        }, 100);
-    }
-})
+// Optional: Import phone country addon if you need phone formatting
+import CleavePhoneUS from 'cleave.js/dist/addons/cleave-phone.us.js'
+
+Vue.use(CleaveVue2Directive)
 ```
 
-## To use as a local local directive
+Then in your template:
+
+```html
+<template>
+  <div>
+    <!-- Credit card formatting -->
+    <input
+      v-model="creditCardNumber"
+      v-cleave="{ creditCard: true }"
+      placeholder="Enter credit card number"
+    />
+
+    <!-- Date formatting -->
+    <input
+      v-model="expiryDate"
+      v-cleave="{ date: true, datePattern: ['m', 'y'] }"
+      placeholder="MM/YY"
+    />
+
+    <!-- Numeral formatting -->
+    <input
+      v-model="price"
+      v-cleave="{ numeral: true, numeralThousandsGroupStyle: 'thousand' }"
+      placeholder="Price"
+    />
+
+    ### Phone Formatting {#phone-formatting}
+    <input
+      v-model="phoneNumber"
+      v-cleave="{ phone: true, phoneRegionCode: 'US' }"
+      placeholder="Phone number"
+    />
+  </div>
+</template>
+
+<script>
+export default {
+  data() {
+    return {
+      creditCardNumber: '',
+      expiryDate: '',
+      price: '',
+      phoneNumber: ''
+    }
+  }
+}
+</script>
+```
+
+## Vue 3
+
+### Installation
+
+First install the package:
+
+```bash
+npm install --save cleave.js
+```
+
+### Usage
+
+Import and use the directive in your main.js:
 
 ```js
-import Cleave from 'cleave.js';
-export default {
+import { createApp } from 'vue'
+import CleaveVue3Directive from 'cleave.js/dist/addons/cleave.vue3.js'
 
-    ...
-    directives: {
-        cleave: {
-            inserted: (el, binding) => {
-                el.cleave = new Cleave(el, binding.value || {})
-            },
-            update: (el) => {
-                const event = new Event('input', {bubbles: true});
-                setTimeout(function () {
-                    el.value = el.cleave.properties.result
-                    el.dispatchEvent(event)
-                }, 100);
-            }
-        }
+// Optional: Import phone country addon if you need phone formatting
+import CleavePhoneUS from 'cleave.js/dist/addons/cleave-phone.us.js'
+
+const app = createApp(App)
+app.use(CleaveVue3Directive)
+app.mount('#app')
+```
+
+Then in your template:
+
+```html
+<template>
+  <div>
+    <!-- Credit card formatting -->
+    <input
+      v-model="creditCardNumber"
+      v-cleave="{ creditCard: true }"
+      placeholder="Enter credit card number"
+    />
+
+    <!-- Date formatting -->
+    <input
+      v-model="expiryDate"
+      v-cleave="{ date: true, datePattern: ['m', 'y'] }"
+      placeholder="MM/YY"
+    />
+
+    <!-- Numeral formatting -->
+    <input
+      v-model="price"
+      v-cleave="{ numeral: true, numeralThousandsGroupStyle: 'thousand' }"
+      placeholder="Price"
+    />
+
+    ### Phone Formatting {#phone-formatting}
+    <input
+      v-model="phoneNumber"
+      v-cleave="{ phone: true, phoneRegionCode: 'US' }"
+      placeholder="Phone number"
+    />
+  </div>
+</template>
+
+<script>
+export default {
+  data() {
+    return {
+      creditCardNumber: '',
+      expiryDate: '',
+      price: '',
+      phoneNumber: ''
     }
-    ...
+  }
+}
+</script>
+```
+
+## Advanced Usage
+
+### Custom Options {#custom-options}
+
+You can pass any Cleave.js options to the `v-cleave` directive:
+
+```html
+<input
+  v-model="customValue"
+  v-cleave="{
+    blocks: [3, 3, 3, 4],
+    delimiters: [' ', ' ', ' '],
+    prefix: 'ID'
+  }"
+  placeholder="ID: 123 456 789 0123"
+/>
+```
+
+### Events {#events}
+
+You can listen to Cleave.js events:
+
+```html
+<input
+  v-model="creditCardNumber"
+  v-cleave="{
+    creditCard: true,
+    onCreditCardTypeChanged: (type) => { console.log('Card type:', type) }
+  }"
+  placeholder="Enter credit card number"
+/>
+```
+
+### Accessing Cleave Instance {#accessing-cleave-instance}
+
+You can access the Cleave instance using a ref:
+
+```html
+<input
+  ref="creditCardInput"
+  v-model="creditCardNumber"
+  v-cleave="{ creditCard: true }"
+  placeholder="Enter credit card number"
+/>
+```
+
+```js
+// In your component
+methods: {
+  getRawValue() {
+    const cleaveInstance = this.$refs.creditCardInput.cleave
+    console.log('Raw value:', cleaveInstance.getRawValue())
+  }
 }
 ```
 
-And use it in your HTML like
+## Demo
 
-```html
-    <input v-model="ccNumber" class="input-element" v-cleave="{creditCard: true, onCreditCardTypeChanged : cardChanged}">                      
-    <input name="text"  v-model="ccMonth" v-cleave="{date: true,datePattern: ['m']}">             
-    <input type="number" v-model="ccv" v-cleave="{numeral: true,numeralPositiveOnly: true,numeralIntegerScale: 3}">           
-```
-
-Here is a [codesandbox](https://codesandbox.io/s/cleave-js-vue-integration-qmw28)
+Check out the [Vue 3 demo](https://codesandbox.io/s/cleave-js-vue-3-demo) to see the directive in action.

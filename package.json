@@ -33,6 +33,9 @@
   "docs": "https://github.com/nosir/cleave.js/blob/master/README.md",
   "main": "dist/cleave.js",
   "module": "dist/cleave-esm.js",
+  "vue2": "dist/addons/cleave.vue2.js",
+  "vue3": "dist/addons/cleave.vue3.js",
+  "types": "src/cleave.d.ts",
   "repository": {
     "type": "git",
     "url": "https://github.com/nosir/cleave.js.git"
