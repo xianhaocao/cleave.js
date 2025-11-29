@@ -232,10 +232,96 @@ Then easily you can apply `cleave` directive to `input` field:
 
 More usage in documentation: [Angular directive usage](https://github.com/nosir/cleave.js/blob/master/doc/angularjs-directive-usage.md)
 
-## Use in VueJs
+## Vue.js directive usage
 
-While this package does not have an official support for use in VueJs. This can be done in few simple steps.
-Please check [here](https://github.com/nosir/cleave.js/blob/master/doc/vue.md)
+### Vue 2
+
+First install the package:
+
+```bash
+npm install --save cleave.js
+```
+
+Then import and use the directive:
+
+```js
+import Vue from 'vue'
+import CleaveVue2Directive from 'cleave.js/dist/addons/cleave.vue2.js'
+import CleavePhoneCountry from 'cleave.js/dist/addons/cleave-phone.{country}.js'
+
+Vue.use(CleaveVue2Directive)
+```
+
+Then in your template:
+
+```html
+<template>
+  <input
+    v-model="rawValue"
+    v-cleave="{ creditCard: true }"
+    placeholder="Enter credit card number"
+  />
+</template>
+
+<script>
+export default {
+  data() {
+    return {
+      rawValue: ''
+    }
+  }
+}
+</script>
+```
+
+### Vue 3
+
+First install the package:
+
+```bash
+npm install --save cleave.js
+```
+
+Then import and use the directive:
+
+```js
+import { createApp } from 'vue'
+import CleaveVue3Directive from 'cleave.js/dist/addons/cleave.vue3.js'
+import CleavePhoneCountry from 'cleave.js/dist/addons/cleave-phone.{country}.js'
+
+const app = createApp(App)
+app.use(CleaveVue3Directive)
+app.mount('#app')
+```
+
+Then in your template:
+
+```html
+<template>
+  <input
+    v-model="rawValue"
+    v-cleave="{ creditCard: true }"
+    placeholder="Enter credit card number"
+  />
+</template>
+
+<script>
+export default {
+  data() {
+    return {
+      rawValue: ''
+    }
+  }
+}
+</script>
+```
+
+Advanced usage:
+
+- [How to use with phone formatting](https://github.com/nosir/cleave.js/blob/master/doc/vue.md#phone-formatting)
+- [How to use with custom options](https://github.com/nosir/cleave.js/blob/master/doc/vue.md#custom-options)
+- [How to listen to events](https://github.com/nosir/cleave.js/blob/master/doc/vue.md#events)
+- [How to access Cleave instance](https://github.com/nosir/cleave.js/blob/master/doc/vue.md#accessing-cleave-instance)
 
 ## jQuery fn usage
 

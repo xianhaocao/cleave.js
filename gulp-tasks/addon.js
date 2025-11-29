@@ -21,7 +21,9 @@ gulp.task('addon:clean', function () {
 gulp.task('addon:build', function () {
     return gulp.src(path.join(paths.src, paths.addons, '*.js'))
         .pipe(rename(function (path) {
-            path.basename = path.basename.replace('phone-type-formatter', 'cleave-phone');
+            if (path.basename.startsWith('phone-type-formatter')) {
+                path.basename = path.basename.replace('phone-type-formatter', 'cleave-phone');
+            }
         }))
         .pipe(uglify({
             preserveComments: 'all'
