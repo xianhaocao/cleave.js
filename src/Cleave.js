@@ -64,6 +64,7 @@ Cleave.prototype = {
         owner.onFocusListener = owner.onFocus.bind(owner);
         owner.onCutListener = owner.onCut.bind(owner);
         owner.onCopyListener = owner.onCopy.bind(owner);
+        owner.onPasteListener = owner.onPaste.bind(owner);
 
         owner.initSwapHiddenInput();
 
@@ -72,6 +73,7 @@ Cleave.prototype = {
         owner.element.addEventListener('focus', owner.onFocusListener);
         owner.element.addEventListener('cut', owner.onCutListener);
         owner.element.addEventListener('copy', owner.onCopyListener);
+        owner.element.addEventListener('paste', owner.onPasteListener);
 
 
         owner.initPhoneFormatter();
@@ -102,9 +104,13 @@ Cleave.prototype = {
 
     initNumeralFormatter: function () {
         var owner = this, pps = owner.properties;
-
-        if (!pps.numeral) {
-            return;
+        if (!pps.numeral) return;
+        
+        // Apply locale-specific settings
+        if (pps.localeData && pps.localeData.numeral) {
+            pps.numeralDecimalMark = pps.localeData.numeral.decimalMark || pps.numeralDecimalMark;
+            pps.numeralThousandsGroupStyle = pps.localeData.numeral.thousandsGroupStyle || pps.numeralThousandsGroupStyle;
+            pps.delimiter = pps.localeData.numeral.delimiter || pps.delimiter;
         }
 
         pps.numeralFormatter = new Cleave.NumeralFormatter(
@@ -127,6 +133,12 @@ Cleave.prototype = {
         if (!pps.time) {
             return;
         }
+        
+        // Apply locale-specific settings
+        if (pps.localeData && pps.localeData.time) {
+            pps.timePattern = pps.localeData.time.pattern || pps.timePattern;
+            pps.delimiter = pps.localeData.time.delimiter || pps.delimiter;
+        }
 
         pps.timeFormatter = new Cleave.TimeFormatter(pps.timePattern, pps.timeFormat);
         pps.blocks = pps.timeFormatter.getBlocks();
@@ -141,6 +153,12 @@ Cleave.prototype = {
             return;
         }
 
+        // Apply locale-specific settings
+        if (pps.localeData && pps.localeData.date) {
+            pps.datePattern = pps.localeData.date.pattern || pps.datePattern;
+            pps.delimiter = pps.localeData.date.delimiter || pps.delimiter;
+        }
+
         pps.dateFormatter = new Cleave.DateFormatter(pps.datePattern, pps.dateMin, pps.dateMax);
         pps.blocks = pps.dateFormatter.getBlocks();
         pps.blocksLength = pps.blocks.length;
@@ -152,6 +170,11 @@ Cleave.prototype = {
 
         if (!pps.phone) {
             return;
+        }
+
+        // Apply locale-specific settings
+        if (pps.localeData && pps.localeData.phone) {
+            pps.phoneRegionCode = pps.localeData.phone.regionCode || pps.phoneRegionCode;
         }
 
         // Cleave.AsYouTypeFormatter should be provided by
@@ -212,6 +235,24 @@ Cleave.prototype = {
     onCopy: function (e) {
         if (!Cleave.Util.checkFullSelection(this.element.value)) return;
         this.copyClipboardData(e);
+    },
+
+    onPaste: function (e) {
+        var owner = this, pps = owner.properties;
+        
+        try {
+            var clipboardData = e.clipboardData || window.clipboardData;
+            var pastedText = clipboardData.getData('Text');
+            
+            // Prevent default paste behavior
+            e.preventDefault();
+            
+            // Process the pasted text
+            owner.onInput(pastedText);
+        } catch (ex) {
+            // Fallback to default behavior if clipboard access fails
+            console.warn('[cleave.js] Failed to process paste event:', ex);
+        }
     },
 
     copyClipboardData: function (e) {
@@ -478,6 +519,7 @@ Cleave.prototype = {
         owner.element.removeEventListener('focus', owner.onFocusListener);
         owner.element.removeEventListener('cut', owner.onCutListener);
         owner.element.removeEventListener('copy', owner.onCopyListener);
+        owner.element.removeEventListener('paste', owner.onPasteListener);
     },
 
     toString: function () {
@@ -492,6 +534,10 @@ Cleave.PhoneFormatter = require('../src/shortcuts/PhoneFormatter');
 Cleave.CreditCardDetector = require('../src/shortcuts/CreditCardDetector');
 Cleave.Util = require('../src/utils/Util');
 Cleave.DefaultProperties = require('../src/common/DefaultProperties');
+
+
+// Import and mount LocaleDatabase
+Cleave.LocaleDatabase = require('./common/LocaleDatabase');
 
 // for angular directive
 ((typeof global === 'object' && global) ? global : window)['Cleave'] = Cleave;

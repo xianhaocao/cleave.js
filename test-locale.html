@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Cleave.js Locale Test</title>
+</head>
+<body>
+    <h1>Cleave.js Phone Formatter Locale Test</h1>
+    <p>Current locale: <span id="current-locale"></span></p>
+    <p>Phone region code: <span id="phone-region"></span></p>
+    <input type="tel" id="phone-input" placeholder="Enter phone number" />
+
+    <script src="./dist/cleave.js"></script>
+    <script>
+        // Debug: Check if Cleave is available
+        console.log('Cleave:', Cleave);
+        console.log('Cleave.LocaleDatabase:', Cleave ? Cleave.LocaleDatabase : 'Not available');
+        
+        if (Cleave && Cleave.LocaleDatabase) {
+            // Display current locale and load phone-type-formatter
+            const locale = Cleave.LocaleDatabase.detect();
+            const localeData = Cleave.LocaleDatabase.get(locale);
+            const phoneRegionCode = localeData.phone.regionCode;
+            document.getElementById('current-locale').textContent = locale;
+            document.getElementById('phone-region').textContent = phoneRegionCode;
+            
+            // Load phone-type-formatter based on detected locale
+            const script = document.createElement('script');
+            script.src = `./src/addons/phone-type-formatter.${phoneRegionCode.toLowerCase()}.js`;
+            script.onload = function() {
+                console.log('Phone formatter loaded successfully');
+                // Initialize Cleave after phone-type-formatter is loaded
+                const cleave = new Cleave('#phone-input', {
+                    phone: true,
+                    delimiter: '-'
+                });
+                console.log('Cleave initialized:', cleave);
+            };
+            script.onerror = function() {
+                console.error('Failed to load phone-type-formatter for region:', phoneRegionCode);
+            };
+            document.head.appendChild(script);
+        } else {
+            console.error('Cleave or Cleave.LocaleDatabase not available');
+        }
+    </script>
+</body>
+</html>

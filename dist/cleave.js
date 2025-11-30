@@ -120,6 +120,7 @@ return /******/ (function(modules) { // webpackBootstrap
 	        owner.onFocusListener = owner.onFocus.bind(owner);
 	        owner.onCutListener = owner.onCut.bind(owner);
 	        owner.onCopyListener = owner.onCopy.bind(owner);
+	        owner.onPasteListener = owner.onPaste.bind(owner);
 
 	        owner.initSwapHiddenInput();
 
@@ -128,6 +129,7 @@ return /******/ (function(modules) { // webpackBootstrap
 	        owner.element.addEventListener('focus', owner.onFocusListener);
 	        owner.element.addEventListener('cut', owner.onCutListener);
 	        owner.element.addEventListener('copy', owner.onCopyListener);
+	        owner.element.addEventListener('paste', owner.onPasteListener);
 
 
 	        owner.initPhoneFormatter();
@@ -158,9 +160,13 @@ return /******/ (function(modules) { // webpackBootstrap
 
 	    initNumeralFormatter: function () {
 	        var owner = this, pps = owner.properties;
-
-	        if (!pps.numeral) {
-	            return;
+	        if (!pps.numeral) return;
+	        
+	        // Apply locale-specific settings
+	        if (pps.localeData && pps.localeData.numeral) {
+	            pps.numeralDecimalMark = pps.localeData.numeral.decimalMark || pps.numeralDecimalMark;
+	            pps.numeralThousandsGroupStyle = pps.localeData.numeral.thousandsGroupStyle || pps.numeralThousandsGroupStyle;
+	            pps.delimiter = pps.localeData.numeral.delimiter || pps.delimiter;
 	        }
 
 	        pps.numeralFormatter = new Cleave.NumeralFormatter(
@@ -183,6 +189,12 @@ return /******/ (function(modules) { // webpackBootstrap
 	        if (!pps.time) {
 	            return;
 	        }
+	        
+	        // Apply locale-specific settings
+	        if (pps.localeData && pps.localeData.time) {
+	            pps.timePattern = pps.localeData.time.pattern || pps.timePattern;
+	            pps.delimiter = pps.localeData.time.delimiter || pps.delimiter;
+	        }
 
 	        pps.timeFormatter = new Cleave.TimeFormatter(pps.timePattern, pps.timeFormat);
 	        pps.blocks = pps.timeFormatter.getBlocks();
@@ -197,6 +209,12 @@ return /******/ (function(modules) { // webpackBootstrap
 	            return;
 	        }
 
+	        // Apply locale-specific settings
+	        if (pps.localeData && pps.localeData.date) {
+	            pps.datePattern = pps.localeData.date.pattern || pps.datePattern;
+	            pps.delimiter = pps.localeData.date.delimiter || pps.delimiter;
+	        }
+
 	        pps.dateFormatter = new Cleave.DateFormatter(pps.datePattern, pps.dateMin, pps.dateMax);
 	        pps.blocks = pps.dateFormatter.getBlocks();
 	        pps.blocksLength = pps.blocks.length;
@@ -208,6 +226,11 @@ return /******/ (function(modules) { // webpackBootstrap
 
 	        if (!pps.phone) {
 	            return;
+	        }
+
+	        // Apply locale-specific settings
+	        if (pps.localeData && pps.localeData.phone) {
+	            pps.phoneRegionCode = pps.localeData.phone.regionCode || pps.phoneRegionCode;
 	        }
 
 	        // Cleave.AsYouTypeFormatter should be provided by
@@ -268,6 +291,24 @@ return /******/ (function(modules) { // webpackBootstrap
 	    onCopy: function (e) {
 	        if (!Cleave.Util.checkFullSelection(this.element.value)) return;
 	        this.copyClipboardData(e);
+	    },
+
+	    onPaste: function (e) {
+	        var owner = this, pps = owner.properties;
+	        
+	        try {
+	            var clipboardData = e.clipboardData || window.clipboardData;
+	            var pastedText = clipboardData.getData('Text');
+	            
+	            // Prevent default paste behavior
+	            e.preventDefault();
+	            
+	            // Process the pasted text
+	            owner.onInput(pastedText);
+	        } catch (ex) {
+	            // Fallback to default behavior if clipboard access fails
+	            console.warn('[cleave.js] Failed to process paste event:', ex);
+	        }
 	    },
 
 	    copyClipboardData: function (e) {
@@ -534,6 +575,7 @@ return /******/ (function(modules) { // webpackBootstrap
 	        owner.element.removeEventListener('focus', owner.onFocusListener);
 	        owner.element.removeEventListener('cut', owner.onCutListener);
 	        owner.element.removeEventListener('copy', owner.onCopyListener);
+	        owner.element.removeEventListener('paste', owner.onPasteListener);
 	    },
 
 	    toString: function () {
@@ -548,6 +590,10 @@ return /******/ (function(modules) { // webpackBootstrap
 	Cleave.CreditCardDetector = __webpack_require__(5);
 	Cleave.Util = __webpack_require__(6);
 	Cleave.DefaultProperties = __webpack_require__(7);
+
+
+	// Import and mount LocaleDatabase
+	Cleave.LocaleDatabase = __webpack_require__(8);
 
 	// for angular directive
 	((typeof global === 'object' && global) ? global : window)['Cleave'] = Cleave;
@@ -1564,7 +1610,7 @@ return /******/ (function(modules) { // webpackBootstrap
 
 /***/ }),
 /* 7 */
-/***/ (function(module, exports) {
+/***/ (function(module, exports, __webpack_require__) {
 
 	/* WEBPACK VAR INJECTION */(function(global) {'use strict';
 
@@ -1573,6 +1619,7 @@ return /******/ (function(modules) { // webpackBootstrap
 	 *
 	 * Separate this, so react module can share the usage
 	 */
+	var LocaleDatabase = __webpack_require__(8);
 	var DefaultProperties = {
 	    // Maybe change to object-assign
 	    // for now just keep it as simple
@@ -1617,6 +1664,8 @@ return /******/ (function(modules) { // webpackBootstrap
 
 	        // others
 	        target.swapHiddenInput = !!opts.swapHiddenInput;
+	        target.locale = opts.locale || LocaleDatabase.detect();
+	        target.localeData = opts.localeData || LocaleDatabase.get(target.locale);
 	        
 	        target.numericOnly = target.creditCard || target.date || !!opts.numericOnly;
 
@@ -1662,6 +1711,190 @@ return /******/ (function(modules) { // webpackBootstrap
 	module.exports = DefaultProperties;
 
 	/* WEBPACK VAR INJECTION */}.call(exports, (function() { return this; }())))
+
+/***/ }),
+/* 8 */
+/***/ (function(module, exports) {
+
+	/**
+	 * Locale Database for Cleave.js
+	 * Contains formatting rules for different regions
+	 */
+	var LocaleDatabase = {
+	    // English (United States)
+	    'en-US': {
+	        numeral: {
+	            decimalMark: '.',
+	            thousandsGroupStyle: 'thousand',
+	            delimiter: ','
+	        },
+	        date: {
+	            pattern: ['m', 'd', 'Y'],
+	            delimiter: '/'
+	        },
+	        time: {
+	            pattern: ['h', 'm', 's'],
+	            delimiter: ':'
+	        },
+	        phone: {
+	            regionCode: 'US'
+	        }
+	    },
+	    
+	    // Spanish (Spain)
+	    'es-ES': {
+	        numeral: {
+	            decimalMark: ',',
+	            thousandsGroupStyle: 'thousand',
+	            delimiter: '.'
+	        },
+	        date: {
+	            pattern: ['d', 'm', 'Y'],
+	            delimiter: '/'
+	        },
+	        time: {
+	            pattern: ['H', 'm', 's'],
+	            delimiter: ':'
+	        },
+	        phone: {
+	            regionCode: 'ES'
+	        }
+	    },
+	    
+	    // French (France)
+	    'fr-FR': {
+	        numeral: {
+	            decimalMark: ',',
+	            thousandsGroupStyle: 'thousand',
+	            delimiter: ' '
+	        },
+	        date: {
+	            pattern: ['d', 'm', 'Y'],
+	            delimiter: '/'
+	        },
+	        time: {
+	            pattern: ['H', 'm', 's'],
+	            delimiter: ':'
+	        },
+	        phone: {
+	            regionCode: 'FR'
+	        }
+	    },
+	    
+	    // German (Germany)
+	    'de-DE': {
+	        numeral: {
+	            decimalMark: ',',
+	            thousandsGroupStyle: 'thousand',
+	            delimiter: '.'
+	        },
+	        date: {
+	            pattern: ['d', 'm', 'Y'],
+	            delimiter: '.'
+	        },
+	        time: {
+	            pattern: ['H', 'm', 's'],
+	            delimiter: ':'
+	        },
+	        phone: {
+	            regionCode: 'DE'
+	        }
+	    },
+	    
+	    // Chinese (China)
+	    'zh-CN': {
+	        numeral: {
+	            decimalMark: '.',
+	            thousandsGroupStyle: 'wan',
+	            delimiter: ','
+	        },
+	        date: {
+	            pattern: ['Y', 'm', 'd'],
+	            delimiter: '-'
+	        },
+	        time: {
+	            pattern: ['H', 'm', 's'],
+	            delimiter: ':'
+	        },
+	        phone: {
+	            regionCode: 'CN'
+	        }
+	    },
+	    
+	    // Japanese (Japan)
+	    'ja-JP': {
+	        numeral: {
+	            decimalMark: '.',
+	            thousandsGroupStyle: 'wan',
+	            delimiter: ','
+	        },
+	        date: {
+	            pattern: ['Y', 'm', 'd'],
+	            delimiter: '/'
+	        },
+	        time: {
+	            pattern: ['H', 'm', 's'],
+	            delimiter: ':'
+	        },
+	        phone: {
+	            regionCode: 'JP'
+	        }
+	    },
+	    
+	    // Russian (Russia)
+	    'ru-RU': {
+	        numeral: {
+	            decimalMark: ',',
+	            thousandsGroupStyle: 'thousand',
+	            delimiter: ' '
+	        },
+	        date: {
+	            pattern: ['d', 'm', 'Y'],
+	            delimiter: '.'
+	        },
+	        time: {
+	            pattern: ['H', 'm', 's'],
+	            delimiter: ':'
+	        },
+	        phone: {
+	            regionCode: 'RU'
+	        }
+	    }
+	};
+
+	/**
+	 * Get locale data for a given locale code
+	 * Falls back to en-US if the locale is not found
+	 */
+	LocaleDatabase.get = function(locale) {
+	    return this[locale] || this['en-US'];
+	};
+
+	/**
+	 * Detect user's locale from browser settings
+	 */
+	LocaleDatabase.detect = function() {
+	    var locale = navigator.language || navigator.userLanguage || 'en-US';
+	    
+	    // Check for exact match
+	    if (LocaleDatabase[locale]) {
+	        return locale;
+	    }
+	    
+	    // Check for language-only match (e.g., 'en' for 'en-US')
+	    var language = locale.split('-')[0];
+	    for (var key in LocaleDatabase) {
+	        if (key.split('-')[0] === language) {
+	            return key;
+	        }
+	    }
+	    
+	    // Fall back to en-US
+	    return 'en-US';
+	};
+
+	module.exports = LocaleDatabase;
+
 
 /***/ })
 /******/ ])

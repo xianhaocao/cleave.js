@@ -5,6 +5,7 @@
  *
  * Separate this, so react module can share the usage
  */
+var LocaleDatabase = require('./LocaleDatabase');
 var DefaultProperties = {
     // Maybe change to object-assign
     // for now just keep it as simple
@@ -49,6 +50,8 @@ var DefaultProperties = {
 
         // others
         target.swapHiddenInput = !!opts.swapHiddenInput;
+        target.locale = opts.locale || LocaleDatabase.detect();
+        target.localeData = opts.localeData || LocaleDatabase.get(target.locale);
         
         target.numericOnly = target.creditCard || target.date || !!opts.numericOnly;
 
